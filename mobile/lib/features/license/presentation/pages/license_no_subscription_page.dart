@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/config/api_config.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../auth/presentation/widgets/delete_account_button.dart';
 import '../../../auth/presentation/widgets/welcome_pou_brand.dart';
-import '../../../customers/presentation/whatsapp_launch.dart';
 import '../bloc/license_bloc.dart';
 import '../bloc/license_event.dart';
 import '../bloc/license_state.dart';
+import '../widgets/apple_subscribe_actions.dart';
+import '../widgets/legal_links.dart';
 
 /// Account has no active subscription (usually logged in with the wrong email).
 ///
@@ -60,10 +61,6 @@ class LicenseNoSubscriptionPage extends StatelessWidget {
                   context.read<LicenseBloc>().add(const LicenseCacheCleared());
                   context.read<AuthBloc>().add(const AuthLogoutRequested());
                 },
-                onSubscribe: () => _openSupportWhatsApp(
-                  context,
-                  accountEmail: email,
-                ),
                 onVerify: () {
                   context.read<LicenseBloc>().add(
                     const LicenseCheckRequested(forceRemote: true),
@@ -87,42 +84,6 @@ class LicenseNoSubscriptionPage extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _openSupportWhatsApp(
-    BuildContext context, {
-    required String accountEmail,
-  }) async {
-    final digits = ApiConfig.supportWhatsAppDigits.replaceAll(
-      RegExp(r'\D'),
-      '',
-    );
-    if (digits.length < 10) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'WhatsApp de suporte não configurado. Defina SUPPORT_WHATSAPP_DIGITS.',
-            ),
-          ),
-        );
-      }
-      return;
-    }
-
-    final message =
-        'Olá! Quero assinar o PouApp com esta conta.\n\n'
-        'E-mail da conta: $accountEmail\n\n'
-        'Por favor, me envie o link de pagamento.';
-
-    final ok = await launchCustomerWhatsApp(digits, message: message);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível abrir o WhatsApp.'),
-        ),
-      );
-    }
-  }
 }
 
 class _NoSubscriptionContent extends StatelessWidget {
@@ -131,7 +92,6 @@ class _NoSubscriptionContent extends StatelessWidget {
     required this.currentEmail,
     required this.paidEmail,
     required this.onSwitchEmail,
-    required this.onSubscribe,
     required this.onVerify,
   });
 
@@ -139,15 +99,14 @@ class _NoSubscriptionContent extends StatelessWidget {
   final String currentEmail;
   final String? paidEmail;
   final VoidCallback onSwitchEmail;
-  final VoidCallback onSubscribe;
   final VoidCallback onVerify;
 
   @override
   Widget build(BuildContext context) {
     final illustrationWidth = (maxWidth * 0.62).clamp(200.0, 280.0);
     final hint = (paidEmail != null && paidEmail!.trim().isNotEmpty)
-        ? 'Já realizou o pagamento? Entre com o e-mail\nutilizado na assinatura.'
-        : 'Já realizou o pagamento? Entre com o e-mail utilizado na assinatura.';
+        ? 'Já assinou pela Apple? Entre com o e-mail\nutilizado na assinatura.'
+        : 'Assine pela Apple para liberar o acesso desta conta.';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -199,22 +158,17 @@ class _NoSubscriptionContent extends StatelessWidget {
             icon: Icons.people_alt_outlined,
             onPressed: onSwitchEmail,
           ),
+          const DeleteAccountButton(),
           const SizedBox(height: 12),
-          _SecondaryButton(
-            keyName: 'license_subscribe',
-            label: 'Assinar via WhatsApp',
-            onPressed: onSubscribe,
-          ),
-          const SizedBox(height: 18),
+          const AppleSubscribeActions(),
+          const LegalLinks(),
+          const SizedBox(height: 10),
           BlocBuilder<LicenseBloc, LicenseState>(
             buildWhen: (previous, current) =>
                 current is LicenseChecking || previous is LicenseChecking,
             builder: (context, state) {
               final checking = state is LicenseChecking;
-              return _VerifyPaymentLink(
-                checking: checking,
-                onVerify: onVerify,
-              );
+              return _VerifyPaymentLink(checking: checking, onVerify: onVerify);
             },
           ),
           const SizedBox(height: 12),
@@ -306,7 +260,11 @@ class _EmailChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.mail_outline_rounded, size: 22, color: Color(0xFF333333)),
+          const Icon(
+            Icons.mail_outline_rounded,
+            size: 22,
+            color: Color(0xFF333333),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -394,61 +352,8 @@ class _PrimaryButton extends StatelessWidget {
   }
 }
 
-class _SecondaryButton extends StatelessWidget {
-  const _SecondaryButton({
-    required this.keyName,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final String keyName;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Colors.black, width: 1.4),
-        ),
-        child: InkWell(
-          key: Key(keyName),
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(16),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _VerifyPaymentLink extends StatelessWidget {
-  const _VerifyPaymentLink({
-    required this.checking,
-    required this.onVerify,
-  });
+  const _VerifyPaymentLink({required this.checking, required this.onVerify});
 
   final bool checking;
   final VoidCallback onVerify;
@@ -472,7 +377,7 @@ class _VerifyPaymentLink extends StatelessWidget {
     return Column(
       children: [
         const Text(
-          'Já paguei com este e-mail',
+          'Já assinou com este e-mail',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: LicenseNoSubscriptionPage._body,
@@ -494,7 +399,7 @@ class _VerifyPaymentLink extends StatelessWidget {
             minimumSize: const Size(44, 36),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          child: const Text('Verificar pagamento'),
+          child: const Text('Verificar assinatura'),
         ),
       ],
     );

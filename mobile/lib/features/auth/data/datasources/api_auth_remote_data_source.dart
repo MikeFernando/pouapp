@@ -102,6 +102,17 @@ class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
     }
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    try {
+      await _dio.delete<Map<String, dynamic>>('/auth/me');
+    } on DioException catch (error) {
+      mapDioException(error);
+    } finally {
+      await tokenStore.clear();
+    }
+  }
+
   Future<UserModel> _persistSession(Map<String, dynamic>? data) async {
     if (data == null) throw ServerException('Resposta vazia.');
     final accessToken = data['accessToken'] as String?;

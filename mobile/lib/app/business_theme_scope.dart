@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../features/auth/presentation/widgets/session_loading_view.dart';
-import '../features/business/data/datasources/business_theme_store.dart';
 import '../features/catalog/domain/repositories/catalog_repository.dart';
 import '../injection_container.dart';
 import 'business_look.dart';
@@ -19,14 +18,12 @@ class BusinessThemeScope extends StatefulWidget {
     required this.fallback,
     required this.suggestions,
     required this.child,
-    this.store,
   });
 
   final String userId;
   final PouChrome fallback;
   final List<PouCategorySuggestion> suggestions;
   final Widget child;
-  final BusinessThemeStore? store;
 
   static BusinessThemeScopeState of(BuildContext context) {
     final state = context.findAncestorStateOfType<BusinessThemeScopeState>();
@@ -76,45 +73,17 @@ class BusinessThemeScopeState extends State<BusinessThemeScope> {
   }
 
   Future<void> select(PouChrome chrome) async {
-    if (!pouSelectableThemes.contains(chrome)) return;
-    await _store()?.save(widget.userId, chrome);
-    await _alignCatalog(chrome);
-    if (!mounted || _chrome == chrome) return;
-    setState(() => _chrome = chrome);
+    if (chrome != PouChrome.botanical) return;
+    await _alignCatalog();
   }
 
-  Future<void> _alignCatalog(PouChrome chrome) async {
+  Future<void> _alignCatalog([PouChrome? chrome]) async {
     if (!sl.isRegistered<CatalogRepository>()) return;
-    final catalog = sl<CatalogRepository>();
-    switch (chrome) {
-      case PouChrome.meals:
-        await catalog.useMealsCatalog();
-      case PouChrome.pizzas:
-        await catalog.usePizzasCatalog();
-      case PouChrome.snacks:
-        await catalog.useSnacksCatalog();
-      case PouChrome.cakes:
-        await catalog.useCakesCatalog();
-      case PouChrome.cleaning:
-        await catalog.useCleaningCatalog();
-      case PouChrome.botanical:
-        await catalog.useProduceCatalog();
-      case PouChrome.plain:
-        break;
-    }
-  }
-
-  BusinessThemeStore? _store() {
-    return widget.store ??
-        (sl.isRegistered<BusinessThemeStore>()
-            ? sl<BusinessThemeStore>()
-            : null);
+    await sl<CatalogRepository>().useProduceCatalog();
   }
 
   PouChrome _storedOrFallback() {
-    final stored = _store()?.read(widget.userId);
-    if (stored != null && pouSelectableThemes.contains(stored)) return stored;
-    return widget.fallback;
+    return PouChrome.botanical;
   }
 
   @override

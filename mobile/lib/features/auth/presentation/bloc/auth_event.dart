@@ -52,6 +52,10 @@ class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
 
+class AuthDeleteAccountRequested extends AuthEvent {
+  const AuthDeleteAccountRequested();
+}
+
 class AuthNameSubmitted extends AuthEvent {
   const AuthNameSubmitted({required this.name});
 

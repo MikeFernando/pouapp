@@ -6,11 +6,10 @@ Este pacote contém o cliente mobile. Por padrão ele fala com a **pouapp-api** 
 
 ### Rodar com a API
 
-1. Suba a API: `cd pouapp-api && npm run dev` (ou o compound **Flutter + API**).
+1. Por padrão o app aponta para a API de produção: `https://pouapp-api-production.up.railway.app`.
 2. Crie a conta no app (senha forte: 8+ com letra e número).
-3. URL padrão: iOS simulator `http://127.0.0.1:3333`, Android emulator `http://10.0.2.2:3333`.
-4. iPhone físico: use `--dart-define=API_BASE_URL=http://<IP-do-Mac>:3333` (launch **iPhone de Mike** já aponta para a LAN).
-5. Auth simulada antiga: `--dart-define=USE_SIMULATED_AUTH=true`.
+3. Para desenvolver contra a API local, passe `--dart-define=API_BASE_URL=http://127.0.0.1:3333` (iOS) ou `http://10.0.2.2:3333` (Android emulator).
+4. Auth simulada antiga: `--dart-define=USE_SIMULATED_AUTH=true`.
 
 ## Arquitetura
 

@@ -61,13 +61,8 @@ void main() {
     mockCheckLicense = MockCheckLicense();
     mockLicenseRepository = MockLicenseRepository();
     when(() => mockGetCurrentUser(any())).thenAnswer(
-      (_) async => const Right(
-        User(
-          id: '1',
-          name: 'Teste',
-          email: 'teste@pouapp.dev',
-        ),
-      ),
+      (_) async =>
+          const Right(User(id: '1', name: 'Teste', email: 'teste@pouapp.dev')),
     );
     when(() => mockCheckLicense(any())).thenAnswer(
       (_) async => Right(
@@ -122,10 +117,12 @@ void main() {
     expect(find.text('ACESSO PAUSADO'), findsOneWidget);
     expect(find.text('Serviço\nindisponível'), findsOneWidget);
     expect(
-      find.text('Seu acesso está suspenso até a\nconfirmação do pagamento.'),
+      find.text('O pagamento falhou e o serviço\nficou indisponível.'),
       findsOneWidget,
     );
-    expect(find.text('Já realizou o pagamento?'), findsOneWidget);
+    expect(find.text('O pagamento falhou'), findsOneWidget);
+    expect(find.text('Assinar com a Apple'), findsOneWidget);
+    expect(find.text('Restaurar compra'), findsOneWidget);
     expect(find.text('Tentar novamente'), findsOneWidget);
     expect(find.text('Sair da conta'), findsOneWidget);
     expect(find.byKey(const Key('license_retry')), findsOneWidget);

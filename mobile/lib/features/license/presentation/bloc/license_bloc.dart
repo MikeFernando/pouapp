@@ -7,10 +7,8 @@ import 'license_event.dart';
 import 'license_state.dart';
 
 class LicenseBloc extends Bloc<LicenseEvent, LicenseState> {
-  LicenseBloc({
-    required this.checkLicense,
-    required this.repository,
-  }) : super(const LicenseInitial()) {
+  LicenseBloc({required this.checkLicense, required this.repository})
+    : super(const LicenseInitial()) {
     on<LicenseCheckRequested>(_onCheckRequested);
     on<LicenseCacheCleared>(_onCacheCleared);
   }
@@ -31,9 +29,7 @@ class LicenseBloc extends Bloc<LicenseEvent, LicenseState> {
       CheckLicenseParams(forceRemote: event.forceRemote),
     );
     result.fold(
-      (failure) => emit(
-        LicenseCheckFailed(message: _failureMessage(failure)),
-      ),
+      (failure) => emit(LicenseCheckFailed(message: _failureMessage(failure))),
       (status) {
         if (status.active) {
           emit(LicenseActive(status: status));

@@ -18,11 +18,15 @@ void main() {
   Future<void> signIn(WidgetTester tester) async {
     await tester.pumpWidget(const PouApp());
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('welcome_order_now')));
+    await tester.tap(find.byKey(const Key('welcome_order_now')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('login_email')),
       'mike@gmail.com',
     );
     await tester.enterText(find.byKey(const Key('login_password')), 'mike@123');
+    await tester.ensureVisible(find.byKey(const Key('login_submit')));
     await tester.tap(find.byKey(const Key('login_submit')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -66,6 +70,33 @@ void main() {
       expect(find.text('Produtos'), findsOneWidget);
       expect(find.text('Clientes'), findsOneWidget);
       expect(find.text('Financeiro'), findsOneWidget);
+    });
+
+    testWidgets('fretes opens without the bottom navigation bar', (
+      tester,
+    ) async {
+      await signIn(tester);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workspace_nav')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('theme_selector')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('profile_menu_freight')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rota ativa'), findsOneWidget);
+      expect(find.byKey(const Key('workspace_nav')), findsNothing);
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Financeiro'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('freight_back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workspace_nav')), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
     });
 
     testWidgets('should lay out deliveries on a small screen', (tester) async {

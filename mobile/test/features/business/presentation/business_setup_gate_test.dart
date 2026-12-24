@@ -100,7 +100,7 @@ void main() {
     await tester.tap(finder);
   }
 
-  testWidgets('a new account stays on setup until the choice is saved', (
+  testWidgets('a new account opens hortifruti without choosing a business', (
     tester,
   ) async {
     final repository = _MemorySetup()..current = BusinessSetup.pending(user.id);
@@ -109,22 +109,11 @@ void main() {
     await pumpGate(tester, auth: auth, repository: repository);
     await tester.pumpAndSettle();
 
-    expect(find.text('Qual é o tipo do seu negócio?'), findsOneWidget);
-    expect(find.text('/customers/ana'), findsNothing);
-
-    await tapOn(tester, find.byKey(const Key('business_setup_continue')));
-    await tester.pump();
-    expect(repository.saves, 0);
-
-    await tester.tap(find.byKey(const Key('business_kind_grocery')));
-    await tester.pump();
-    await tapOn(tester, find.byKey(const Key('business_setup_continue')));
-    await tester.pumpAndSettle();
-
     expect(find.text('Qual é o tipo do seu negócio?'), findsNothing);
     expect(find.text('/customers/ana'), findsOneWidget);
-    expect(repository.current?.kind, BusinessKind.grocery);
+    expect(repository.current?.kind, BusinessKind.hortifruti);
     expect(repository.current?.isConfigured, isTrue);
+    expect(repository.saves, 1);
 
     final navigator = tester.state<NavigatorState>(
       find.byType(Navigator).first,
@@ -135,22 +124,24 @@ void main() {
     auth.close();
   });
 
-  testWidgets('closing the app before finishing resumes setup', (tester) async {
+  testWidgets('reopening a pending account still opens hortifruti', (
+    tester,
+  ) async {
     final repository = _MemorySetup()..current = BusinessSetup.pending(user.id);
     final auth = await signedIn();
 
     await pumpGate(tester, auth: auth, repository: repository);
     await tester.pumpAndSettle();
-    expect(find.text('Qual é o tipo do seu negócio?'), findsOneWidget);
+    expect(find.text('/customers/ana'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     final reopened = await signedIn();
     await pumpGate(tester, auth: reopened, repository: repository);
     await tester.pumpAndSettle();
 
-    expect(find.text('Qual é o tipo do seu negócio?'), findsOneWidget);
-    expect(find.text('/customers/ana'), findsNothing);
-    expect(repository.saves, 0);
+    expect(find.text('Qual é o tipo do seu negócio?'), findsNothing);
+    expect(find.text('/customers/ana'), findsOneWidget);
+    expect(repository.current?.kind, BusinessKind.hortifruti);
 
     auth.close();
     reopened.close();
@@ -172,9 +163,7 @@ void main() {
     auth.close();
   });
 
-  testWidgets('a failed save keeps the selection and allows another try', (
-    tester,
-  ) async {
+  testWidgets('a failed hortifruti save can be retried', (tester) async {
     final repository = _MemorySetup()
       ..current = BusinessSetup.pending(user.id)
       ..failTimes = 1;
@@ -182,50 +171,33 @@ void main() {
 
     await pumpGate(tester, auth: auth, repository: repository);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('business_kind_cleaning')));
-    await tester.pump();
-    await tapOn(tester, find.byKey(const Key('business_setup_continue')));
-    await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('business_setup_error')), findsOneWidget);
-    expect(
-      find.byKey(const Key('business_kind_selected_cleaning')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('business_setup_retry')), findsOneWidget);
     expect(find.text('/customers/ana'), findsNothing);
     expect(repository.current?.status, BusinessSetupStatus.pending);
 
-    await tapOn(tester, find.byKey(const Key('business_setup_continue')));
+    await tapOn(tester, find.byKey(const Key('business_setup_retry')));
     await tester.pumpAndSettle();
 
     expect(find.text('/customers/ana'), findsOneWidget);
-    expect(repository.current?.kind, BusinessKind.cleaning);
+    expect(repository.current?.kind, BusinessKind.hortifruti);
     expect(repository.saves, 2);
 
     auth.close();
   });
 
-  testWidgets('repeated taps save the business once', (tester) async {
+  testWidgets('a pending account is saved as hortifruti once', (tester) async {
     final repository = _MemorySetup()
       ..current = BusinessSetup.pending(user.id)
       ..delay = const Duration(milliseconds: 300);
     final auth = await signedIn();
 
     await pumpGate(tester, auth: auth, repository: repository);
-    await tester.pumpAndSettle();
-    await tapOn(tester, find.byKey(const Key('business_kind_apparel')));
-    await tester.pump();
-    final continueButton = find.byKey(const Key('business_setup_continue'));
-    await tester.ensureVisible(continueButton);
-    await tester.pumpAndSettle();
-    await tester.tap(continueButton);
-    await tester.pump();
-    await tester.tap(continueButton);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
     expect(repository.saves, 1);
-    expect(repository.current?.kind, BusinessKind.apparel);
+    expect(repository.current?.kind, BusinessKind.hortifruti);
     final ids = repository.current!.categories.map((item) => item.id).toList();
     expect(ids.toSet(), hasLength(ids.length));
     expect(find.text('/customers/ana'), findsOneWidget);
@@ -249,7 +221,8 @@ void main() {
     expect(find.text('Qual é o tipo do seu negócio?'), findsNothing);
 
     await tester.pumpAndSettle();
-    expect(find.text('Qual é o tipo do seu negócio?'), findsOneWidget);
+    expect(find.text('Qual é o tipo do seu negócio?'), findsNothing);
+    expect(find.text('/customers/ana'), findsOneWidget);
 
     auth.close();
   });
@@ -280,7 +253,7 @@ void main() {
     auth.close();
   });
 
-  testWidgets('other business types use the neutral brand chrome', (
+  testWidgets('another saved business type still opens as hortifruti', (
     tester,
   ) async {
     final repository = _MemorySetup()
@@ -306,230 +279,51 @@ void main() {
 
     expect(
       tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouBrand,
+      pouLeafChrome,
     );
+    expect(repository.current?.kind, BusinessKind.hortifruti);
 
     auth.close();
   });
 
-  testWidgets('cleaning uses the petrol water chrome', (tester) async {
-    final repository = _MemorySetup()
-      ..current = BusinessSetup.configured(
-        userId: user.id,
-        kind: BusinessKind.cleaning,
-      );
-    final auth = await signedIn();
+  testWidgets('cleaning, meals, pizzas, snacks and cakes open as hortifruti', (
+    tester,
+  ) async {
+    for (final kind in [
+      BusinessKind.cleaning,
+      BusinessKind.meals,
+      BusinessKind.pizzas,
+      BusinessKind.snacks,
+      BusinessKind.cakes,
+    ]) {
+      final repository = _MemorySetup()
+        ..current = BusinessSetup.configured(userId: user.id, kind: kind);
+      final auth = await signedIn();
 
-    await pumpGate(
-      tester,
-      auth: auth,
-      repository: repository,
-      child: Builder(
-        builder: (context) => Column(
-          children: [
-            ColoredBox(
-              key: const Key('chrome'),
-              color: pouChromeColor(context),
-              child: const SizedBox(width: 8, height: 8),
-            ),
-            SizedBox(width: 40, height: 40, child: pouChromeFill(context)),
-          ],
+      await pumpGate(
+        tester,
+        auth: auth,
+        repository: repository,
+        child: Builder(
+          builder: (context) => ColoredBox(
+            key: const Key('chrome'),
+            color: pouChromeColor(context),
+            child: const SizedBox.expand(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouCleaningChrome,
-    );
-    final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, pouCleaningNavAsset);
-    expect(image.alignment, Alignment.topCenter);
-    expect(
-      Theme.of(tester.element(find.byKey(const Key('chrome'))))
-          .colorScheme
-          .primary,
-      pouCleaning,
-    );
-
-    auth.close();
-  });
-
-  testWidgets('marmitas uses the graphite tray chrome', (tester) async {
-    final repository = _MemorySetup()
-      ..current = BusinessSetup.configured(
-        userId: user.id,
-        kind: BusinessKind.meals,
       );
-    final auth = await signedIn();
+      await tester.pumpAndSettle();
 
-    await pumpGate(
-      tester,
-      auth: auth,
-      repository: repository,
-      child: Builder(
-        builder: (context) => Column(
-          children: [
-            ColoredBox(
-              key: const Key('chrome'),
-              color: pouChromeColor(context),
-              child: const SizedBox(width: 8, height: 8),
-            ),
-            SizedBox(width: 40, height: 40, child: pouChromeFill(context)),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouMealsChrome,
-    );
-    final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, pouMealsNavAsset);
-    expect(image.alignment, Alignment.center);
-    expect(
-      Theme.of(tester.element(find.byKey(const Key('chrome'))))
-          .colorScheme
-          .primary,
-      pouMeals,
-    );
-
-    auth.close();
-  });
-
-  testWidgets('pizzas uses the red crust chrome', (tester) async {
-    final repository = _MemorySetup()
-      ..current = BusinessSetup.configured(
-        userId: user.id,
-        kind: BusinessKind.pizzas,
+      expect(find.text('Qual é o tipo do seu negócio?'), findsNothing);
+      expect(
+        tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
+        pouLeafChrome,
       );
-    final auth = await signedIn();
+      expect(repository.current?.kind, BusinessKind.hortifruti);
 
-    await pumpGate(
-      tester,
-      auth: auth,
-      repository: repository,
-      child: Builder(
-        builder: (context) => Column(
-          children: [
-            ColoredBox(
-              key: const Key('chrome'),
-              color: pouChromeColor(context),
-              child: const SizedBox(width: 8, height: 8),
-            ),
-            SizedBox(width: 40, height: 40, child: pouChromeFill(context)),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouPizzasChrome,
-    );
-    final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, pouPizzasNavAsset);
-    expect(image.alignment, Alignment.center);
-    expect(
-      Theme.of(tester.element(find.byKey(const Key('chrome'))))
-          .colorScheme
-          .primary,
-      pouPizzas,
-    );
-
-    auth.close();
-  });
-
-  testWidgets('lanches uses the toasted burger chrome', (tester) async {
-    final repository = _MemorySetup()
-      ..current = BusinessSetup.configured(
-        userId: user.id,
-        kind: BusinessKind.snacks,
-      );
-    final auth = await signedIn();
-
-    await pumpGate(
-      tester,
-      auth: auth,
-      repository: repository,
-      child: Builder(
-        builder: (context) => Column(
-          children: [
-            ColoredBox(
-              key: const Key('chrome'),
-              color: pouChromeColor(context),
-              child: const SizedBox(width: 8, height: 8),
-            ),
-            SizedBox(width: 40, height: 40, child: pouChromeFill(context)),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouSnacksChrome,
-    );
-    final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, pouSnacksNavAsset);
-    expect(image.alignment, Alignment.center);
-    expect(
-      Theme.of(tester.element(find.byKey(const Key('chrome'))))
-          .colorScheme
-          .primary,
-      pouSnacks,
-    );
-
-    auth.close();
-  });
-
-  testWidgets('bolos de pote uses the cocoa cup chrome', (tester) async {
-    final repository = _MemorySetup()
-      ..current = BusinessSetup.configured(
-        userId: user.id,
-        kind: BusinessKind.cakes,
-      );
-    final auth = await signedIn();
-
-    await pumpGate(
-      tester,
-      auth: auth,
-      repository: repository,
-      child: Builder(
-        builder: (context) => Column(
-          children: [
-            ColoredBox(
-              key: const Key('chrome'),
-              color: pouChromeColor(context),
-              child: const SizedBox(width: 8, height: 8),
-            ),
-            SizedBox(width: 40, height: 40, child: pouChromeFill(context)),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouCakesChrome,
-    );
-    final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, pouCakesNavAsset);
-    expect(image.alignment, Alignment.center);
-    expect(
-      Theme.of(tester.element(find.byKey(const Key('chrome'))))
-          .colorScheme
-          .primary,
-      pouCakes,
-    );
-
-    auth.close();
+      await tester.pumpWidget(const SizedBox.shrink());
+      auth.close();
+    }
   });
 }
 

@@ -174,22 +174,6 @@ void main() {
     expect(find.text('Ana Souza'), findsNothing);
   });
 
-  testWidgets('should open registration from the onboarding start button', (
-    tester,
-  ) async {
-    await pumpGate(tester);
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.byKey(const Key('onboarding_start')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('onboarding_start')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('register_name')), findsOneWidget);
-    expect(find.byKey(const Key('register_email')), findsOneWidget);
-    expect(find.byKey(const Key('login_email')), findsNothing);
-  });
-
   testWidgets('should keep the home screen when logout fails', (tester) async {
     when(() => mockGetCurrentUser(any()))
         .thenAnswer((_) async => const Right(tUser));

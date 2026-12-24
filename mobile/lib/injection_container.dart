@@ -22,6 +22,7 @@ import 'features/auth/domain/usecases/get_current_user.dart';
 import 'features/auth/domain/usecases/login.dart';
 import 'features/auth/domain/usecases/logout.dart';
 import 'features/auth/domain/usecases/register_account.dart';
+import 'features/auth/domain/usecases/delete_account.dart';
 import 'features/auth/domain/usecases/update_user_name.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/business/data/datasources/business_setup_local_data_source.dart';
@@ -30,6 +31,7 @@ import 'features/business/data/repositories/business_setup_repository_impl.dart'
 import 'features/business/domain/repositories/business_setup_repository.dart';
 import 'features/business/domain/usecases/business_setup_use_cases.dart';
 import 'features/business/presentation/bloc/business_setup_bloc.dart';
+import 'features/license/data/apple_subscription.dart';
 import 'features/license/data/datasources/license_local_data_source.dart';
 import 'features/license/data/datasources/license_remote_data_source.dart';
 import 'features/license/data/repositories/license_repository_impl.dart';
@@ -89,6 +91,7 @@ Future<void> init() async {
       getCurrentUser: sl(),
       logout: sl(),
       updateUserName: sl(),
+      deleteAccount: sl(),
     ),
   );
   sl.registerLazySingleton(() => Login(sl()));
@@ -96,6 +99,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => GetCurrentUser(sl()));
   sl.registerLazySingleton(() => Logout(sl()));
   sl.registerLazySingleton(() => UpdateUserName(sl()));
+  sl.registerLazySingleton(() => DeleteAccount(sl()));
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(
       remoteDataSource: sl(),
@@ -152,6 +156,7 @@ Future<void> init() async {
     sl.registerLazySingleton<LicenseRemoteDataSource>(
       () => LicenseRemoteDataSourceImpl(apiClient: sl()),
     );
+    sl.registerLazySingleton(() => AppleSubscription(remote: sl()));
   }
 
   //! Features - Customers

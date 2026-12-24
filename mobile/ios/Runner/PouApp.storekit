@@ -1,0 +1,59 @@
+{
+  "identifier" : "PouAppStore",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "com.pouapp.app",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "pt_BR",
+    "_storefront" : "BRA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "pouapp-hortifruti",
+      "localizations" : [
+
+      ],
+      "name" : "PouApp",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "449.90",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "pouapp-monthly",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Acesso mensal ao PouApp para o hortifruti.",
+              "displayName" : "PouApp mensal",
+              "locale" : "pt_BR"
+            }
+          ],
+          "productID" : "pouapp.hortifruti.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "PouApp mensal",
+          "subscriptionGroupID" : "pouapp-hortifruti",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

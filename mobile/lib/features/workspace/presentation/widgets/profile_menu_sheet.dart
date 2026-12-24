@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/pou_app_colors.dart';
+import '../pages/freight_page.dart';
+import '../pages/loans_page.dart';
 
-enum ProfileMenuAction { changePhoto, settings, logout }
+enum ProfileMenuAction { changePhoto, settings, logout, deleteAccount }
 
 Future<ProfileMenuAction?> showProfileMenuSheet(BuildContext context) {
   return showModalBottomSheet<ProfileMenuAction>(
@@ -64,22 +66,58 @@ class _ProfileMenuSheet extends StatelessWidget {
               key: const Key('profile_menu_change_photo'),
               icon: Icons.photo_camera_outlined,
               label: 'Alterar foto do perfil',
-              onTap: () => Navigator.of(context).pop(ProfileMenuAction.changePhoto),
+              onTap: () =>
+                  Navigator.of(context).pop(ProfileMenuAction.changePhoto),
             ),
             const Divider(height: 1, color: _divider),
             _ProfileMenuTile(
               key: const Key('profile_menu_settings'),
               icon: Icons.settings_outlined,
               label: 'Configurações',
-              onTap: () => Navigator.of(context).pop(ProfileMenuAction.settings),
+              onTap: () =>
+                  Navigator.of(context).pop(ProfileMenuAction.settings),
+            ),
+            const Divider(height: 1, color: _divider),
+            _ProfileMenuTile(
+              key: const Key('profile_menu_loans'),
+              icon: Icons.handshake_outlined,
+              label: 'Empréstimos',
+              onTap: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push(
+                  MaterialPageRoute<void>(builder: (_) => const LoansPage()),
+                );
+              },
+            ),
+            const Divider(height: 1, color: _divider),
+            _ProfileMenuTile(
+              key: const Key('profile_menu_freight'),
+              icon: Icons.local_shipping_outlined,
+              label: 'Fretes',
+              onTap: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push(
+                  MaterialPageRoute<void>(builder: (_) => const FreightPage()),
+                );
+              },
             ),
             const Divider(height: 1, color: _divider),
             _ProfileMenuTile(
               key: const Key('profile_menu_logout'),
               icon: Icons.logout_rounded,
               label: 'Sair da conta',
-              foreground: _danger,
               onTap: () => Navigator.of(context).pop(ProfileMenuAction.logout),
+            ),
+            const Divider(height: 1, color: _divider),
+            _ProfileMenuTile(
+              key: const Key('profile_menu_delete'),
+              icon: Icons.delete_outline_rounded,
+              label: 'Excluir conta',
+              foreground: _danger,
+              onTap: () =>
+                  Navigator.of(context).pop(ProfileMenuAction.deleteAccount),
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -107,7 +145,7 @@ class _ProfileMenuTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.foreground = pouInk,
+    this.foreground = Colors.black,
   });
 
   final IconData icon;

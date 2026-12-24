@@ -158,6 +158,34 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, Unit>> deleteAccount() async {
+    try {
+      await remoteDataSource.deleteAccount();
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } on UnauthorizedException {
+      // The session is already gone; finish the local cleanup.
+    } on NotFoundException {
+      // The account is already gone; finish the local cleanup.
+    } on SimulatedAuthDisabledException {
+      return const Left(ServerFailure());
+    } on ServerException {
+      return const Left(ServerFailure());
+    } on UnsupportedError {
+      return const Left(ServerFailure());
+    }
+
+    try {
+      await localDataSource.clear();
+      await tokenStore?.clear();
+    } on CacheException {
+      return const Left(CacheFailure());
+    }
+
+    return const Right(unit);
+  }
+
+  @override
   Future<Either<Failure, Unit>> logout() async {
     try {
       await remoteDataSource.logout();

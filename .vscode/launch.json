@@ -10,7 +10,7 @@
             "program": "lib/main.dart",
             "toolArgs": [
                 "--no-dds",
-                "--dart-define=API_BASE_URL=http://10.0.2.2:3333"
+                "--dart-define=API_BASE_URL=https://pouapp-api-production.up.railway.app"
             ]
         },
         {
@@ -20,7 +20,7 @@
             "type": "dart",
             "toolArgs": [
                 "--no-dds",
-                "--dart-define=API_BASE_URL=http://127.0.0.1:3333"
+                "--dart-define=API_BASE_URL=https://pouapp-api-production.up.railway.app"
             ]
         },
         {
@@ -30,7 +30,7 @@
             "type": "dart",
             "deviceId": "00008120-001828A21143601E",
             "toolArgs": [
-                "--dart-define=API_BASE_URL=http://192.168.22.100:3333"
+                "--dart-define=API_BASE_URL=https://pouapp-api-production.up.railway.app"
             ]
         },
         {
@@ -40,7 +40,7 @@
             "type": "dart",
             "flutterMode": "profile",
             "toolArgs": [
-                "--dart-define=API_BASE_URL=http://127.0.0.1:3333"
+                "--dart-define=API_BASE_URL=https://pouapp-api-production.up.railway.app"
             ]
         },
         {
@@ -50,7 +50,7 @@
             "type": "dart",
             "flutterMode": "release",
             "toolArgs": [
-                "--dart-define=API_BASE_URL=http://127.0.0.1:3333"
+                "--dart-define=API_BASE_URL=https://pouapp-api-production.up.railway.app"
             ]
         },
         {

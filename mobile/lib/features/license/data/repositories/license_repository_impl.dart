@@ -14,10 +14,7 @@ import '../datasources/license_remote_data_source.dart';
 const licenseOfflineGrace = Duration(days: 7);
 
 class LicenseRepositoryImpl implements LicenseRepository {
-  LicenseRepositoryImpl({
-    required this.localDataSource,
-    this.remoteDataSource,
-  });
+  LicenseRepositoryImpl({required this.localDataSource, this.remoteDataSource});
 
   final LicenseLocalDataSource localDataSource;
   final LicenseRemoteDataSource? remoteDataSource;

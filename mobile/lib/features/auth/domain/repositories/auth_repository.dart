@@ -22,4 +22,7 @@ abstract class AuthRepository {
   Future<Either<Failure, User>> updateName({required String name});
 
   Future<Either<Failure, Unit>> logout();
+
+  /// Deletes the signed-in account and its business data.
+  Future<Either<Failure, Unit>> deleteAccount();
 }

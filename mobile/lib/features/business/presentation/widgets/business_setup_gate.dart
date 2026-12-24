@@ -13,12 +13,11 @@ import '../../domain/entities/business_setup.dart';
 import '../bloc/business_setup_bloc.dart';
 import '../bloc/business_setup_event.dart';
 import '../bloc/business_setup_state.dart';
-import '../pages/business_setup_page.dart';
 
-/// Chooses setup or the signed-in app after the session is known.
+/// Opens the signed-in hortifruti app after the session is known.
 ///
-/// The home shell is not mounted until the business profile is configured,
-/// including when the app is reopened or an internal route would be first.
+/// The business is always hortifruti, so login goes straight to the home
+/// shell. A pending or different profile is saved as hortifruti first.
 class BusinessSetupGate extends StatefulWidget {
   const BusinessSetupGate({super.key, required this.child});
 
@@ -59,14 +58,15 @@ class _BusinessSetupGateState extends State<BusinessSetupGate> {
 
           return switch (state) {
             BusinessSetupReady(:final setup)
-                when setup.userId == currentUserId =>
+                when setup.userId == currentUserId &&
+                    setup.kind == BusinessKind.hortifruti =>
               _BusinessCatalogGate(
-                kind: setup.kind ?? BusinessKind.hortifruti,
                 child: BusinessThemeScope(
                   userId: setup.userId,
-                  fallback: _chromeFor(setup.kind),
+                  fallback: PouChrome.botanical,
                   suggestions: [
-                    for (final category in setup.categories)
+                    for (final category
+                        in categorySuggestionsFor(BusinessKind.hortifruti))
                       PouCategorySuggestion(
                         id: category.id,
                         label: category.label,
@@ -75,13 +75,9 @@ class _BusinessSetupGateState extends State<BusinessSetupGate> {
                   child: widget.child,
                 ),
               ),
-            BusinessSetupPending(:final userId) when userId == currentUserId =>
-              const BusinessSetupPage(),
-            BusinessSetupSaving(:final userId) when userId == currentUserId =>
-              const BusinessSetupPage(),
-            BusinessSetupSaveFailed(:final userId)
+            BusinessSetupSaveFailed(:final userId, :final message)
                 when userId == currentUserId =>
-              const BusinessSetupPage(),
+              _SetupUnavailable(message: message, userId: userId),
             BusinessSetupUnavailable(:final userId, :final message)
                 when userId == currentUserId =>
               _SetupUnavailable(message: message, userId: userId),
@@ -93,22 +89,9 @@ class _BusinessSetupGateState extends State<BusinessSetupGate> {
   }
 }
 
-PouChrome _chromeFor(BusinessKind? kind) {
-  return switch (kind) {
-    BusinessKind.cleaning => PouChrome.cleaning,
-    BusinessKind.meals => PouChrome.meals,
-    BusinessKind.pizzas => PouChrome.pizzas,
-    BusinessKind.snacks => PouChrome.snacks,
-    BusinessKind.cakes => PouChrome.cakes,
-    BusinessKind.hortifruti || null => PouChrome.botanical,
-    _ => PouChrome.plain,
-  };
-}
-
 class _BusinessCatalogGate extends StatefulWidget {
-  const _BusinessCatalogGate({required this.kind, required this.child});
+  const _BusinessCatalogGate({required this.child});
 
-  final BusinessKind kind;
   final Widget child;
 
   @override
@@ -124,29 +107,9 @@ class _BusinessCatalogGateState extends State<_BusinessCatalogGate> {
     _apply();
   }
 
-  @override
-  void didUpdateWidget(covariant _BusinessCatalogGate oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.kind != widget.kind) {
-      setState(() => _ready = false);
-      _apply();
-    }
-  }
-
   Future<void> _apply() async {
     if (sl.isRegistered<CatalogRepository>()) {
-      final catalog = sl<CatalogRepository>();
-      if (widget.kind == BusinessKind.cleaning) {
-        await catalog.useCleaningCatalog();
-      } else if (widget.kind == BusinessKind.meals) {
-        await catalog.useMealsCatalog();
-      } else if (widget.kind == BusinessKind.pizzas) {
-        await catalog.usePizzasCatalog();
-      } else if (widget.kind == BusinessKind.snacks) {
-        await catalog.useSnacksCatalog();
-      } else if (widget.kind == BusinessKind.cakes) {
-        await catalog.useCakesCatalog();
-      }
+      await sl<CatalogRepository>().useProduceCatalog();
     }
     if (!mounted) return;
     setState(() => _ready = true);

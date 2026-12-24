@@ -68,13 +68,10 @@ class LicenseLocalDataSourceImpl implements LicenseLocalDataSource {
     if (status.reason == null) {
       await sharedPreferences.remove(_reasonKey);
     } else {
-      await sharedPreferences.setString(
-        _reasonKey,
-        switch (status.reason!) {
-          LicenseBlockReason.wrongEmail => 'wrong_email',
-          LicenseBlockReason.paymentRequired => 'payment_required',
-        },
-      );
+      await sharedPreferences.setString(_reasonKey, switch (status.reason!) {
+        LicenseBlockReason.wrongEmail => 'wrong_email',
+        LicenseBlockReason.paymentRequired => 'payment_required',
+      });
     }
     if (status.paidEmail == null || status.paidEmail!.isEmpty) {
       await sharedPreferences.remove(_paidEmailKey);

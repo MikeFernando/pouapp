@@ -60,22 +60,13 @@ void main() {
       final themes = await _store();
       await _pump(tester, themes);
 
-      expect(find.text('H'), findsOneWidget);
-      expect(find.text('Hortifruti'), findsNothing);
-      expect(find.bySemanticsLabel('Hortifruti'), findsOneWidget);
+      expect(find.text('H'), findsNothing);
+      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
+      expect(find.bySemanticsLabel('Abrir menu'), findsOneWidget);
       expect(
         tester.getSize(find.byKey(const Key('profile_avatar'))),
-        const Size(32, 32),
+        const Size(40, 40),
       );
-      final material = tester.widget<Material>(
-        find
-            .ancestor(
-              of: find.byKey(const Key('theme_selector')),
-              matching: find.byType(Material),
-            )
-            .first,
-      );
-      expect(material.color, pouThemeChip(PouChrome.botanical).background);
       expect(
         tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
         pouLeafChrome,
@@ -83,7 +74,7 @@ void main() {
     },
   );
 
-  testWidgets('the profile photo opens the 3D menu with the options', (
+  testWidgets('the profile photo opens the 3D menu without business options', (
     tester,
   ) async {
     final themes = await _store();
@@ -97,7 +88,7 @@ void main() {
       isTrue,
     );
 
-    await tester.tap(find.text('H'));
+    await tester.tap(find.byKey(const Key('theme_selector')));
     await tester.pumpAndSettle();
 
     expect(
@@ -107,59 +98,66 @@ void main() {
           .isIdentity(),
       isFalse,
     );
-    expect(find.text('ALTERNAR NEGÓCIO'), findsOneWidget);
-    expect(find.text('H'), findsOneWidget);
-    expect(find.text('Hortifruti'), findsOneWidget);
-    expect(find.text('Produtos de limpeza'), findsOneWidget);
-    expect(find.text('Marmitas'), findsOneWidget);
-    expect(find.text('Pizzas'), findsOneWidget);
-    expect(find.text('Lanches'), findsOneWidget);
-    expect(find.text('Bolos de pote'), findsOneWidget);
-    expect(find.byIcon(Icons.cake_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.fastfood_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.eco_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.water_drop_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.soup_kitchen_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.local_pizza_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text('ALTERNAR NEGÓCIO'), findsNothing);
+    expect(find.text('Produtos de limpeza'), findsNothing);
+    expect(find.text('Marmitas'), findsNothing);
+    expect(find.text('Pizzas'), findsNothing);
+    expect(find.text('Lanches'), findsNothing);
+    expect(find.text('Bolos de pote'), findsNothing);
     expect(find.text('MEU PERFIL'), findsOneWidget);
     expect(find.text('Alterar foto do perfil'), findsOneWidget);
     expect(find.byKey(const Key('profile_menu_settings')), findsOneWidget);
+    expect(find.text('Empréstimos'), findsOneWidget);
+    expect(find.text('Fretes'), findsOneWidget);
     expect(find.byKey(const Key('profile_menu_logout')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Sair da conta')).style?.color,
+      Colors.black,
+    );
+    expect(
+      tester.widget<Text>(find.text('Excluir conta')).style?.color,
+      const Color(0xFFB42318),
+    );
+
+    await tester.tap(find.byKey(const Key('profile_menu_loans')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum empréstimo cadastrado.'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('theme_selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile_menu_freight')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rota ativa'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Levar para Curitiba'),
+      120,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('freight_scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('Levar para Curitiba'), findsOneWidget);
+    expect(find.text('O que você quer transportar?'), findsNothing);
+    expect(find.text('Montana prata'), findsNothing);
+    expect(find.text('Solicitar frete'), findsNothing);
   });
 
-  testWidgets('choosing a theme updates the home chrome and survives reopen', (
+  testWidgets('a saved cleaning theme stays on the hortifruti chrome', (
     tester,
   ) async {
     final themes = await _store();
+    await themes.save('biz-1', PouChrome.cleaning);
     await _pump(tester, themes);
 
-    await tester.tap(find.byKey(const Key('theme_selector')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('theme_option_cleaning')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('L'), findsOneWidget);
-    expect(find.text('Produtos de limpeza'), findsNothing);
-    expect(find.bySemanticsLabel('Produtos de limpeza'), findsOneWidget);
+    expect(find.byKey(const Key('profile_avatar')), findsOneWidget);
+    expect(find.text('H'), findsNothing);
+    expect(find.bySemanticsLabel('Abrir menu'), findsOneWidget);
     expect(
       tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouCleaningChrome,
+      pouLeafChrome,
     );
-    expect(themes.read('biz-1'), PouChrome.cleaning);
-    expect(themes.read('biz-2'), isNull);
-
-    await _pump(tester, themes, userId: 'biz-1');
-    expect(find.text('L'), findsOneWidget);
-    expect(find.bySemanticsLabel('Produtos de limpeza'), findsOneWidget);
-    expect(
-      tester.widget<ColoredBox>(find.byKey(const Key('chrome'))).color,
-      pouCleaningChrome,
-    );
-
-    await _pump(tester, themes, userId: 'biz-2');
-    expect(find.text('H'), findsOneWidget);
-    expect(find.bySemanticsLabel('Hortifruti'), findsOneWidget);
   });
 }
 
@@ -182,7 +180,6 @@ Future<void> _pump(
         userId: userId,
         fallback: fallback,
         suggestions: const [],
-        store: themes,
         child: PouDrawer3D(
           user: User(id: userId, name: 'Mike', email: 'mike@pou.app'),
           child: Scaffold(

@@ -6,15 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../app/business_look.dart';
-import '../../../../app/business_theme_scope.dart';
 import '../../../../app/pou_app_colors.dart';
 import '../../../../injection_container.dart' as di;
 import '../../../auth/data/datasources/profile_avatar_store.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/widgets/delete_account_button.dart';
 import '../pages/business_settings_page.dart';
+import '../pages/freight_page.dart';
+import '../pages/loans_page.dart';
 
 /// Same motion as Nileon's drawer: the screen slides aside, shrinks and
 /// turns on Y while the menu sits behind it.
@@ -170,6 +171,18 @@ class PouDrawer3DState extends State<PouDrawer3D>
           clipBehavior: Clip.hardEdge,
           children: [
             const Positioned.fill(child: ColoredBox(color: Colors.white)),
+            const Positioned.fill(
+              child: Image(
+                image: AssetImage(
+                  'assets/images/pouapp-menu-fundo-botanico.jpg',
+                ),
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                filterQuality: FilterQuality.high,
+                excludeFromSemantics: true,
+                gaplessPlayback: true,
+              ),
+            ),
             Positioned(
               left: 0,
               top: 0,
@@ -197,15 +210,31 @@ class PouDrawer3DState extends State<PouDrawer3D>
                                 close();
                                 showBusinessSettingsSheet(context);
                               },
+                              onLoans: () {
+                                close();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const LoansPage(),
+                                  ),
+                                );
+                              },
+                              onFreight: () {
+                                close();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const FreightPage(),
+                                  ),
+                                );
+                              },
                               onLogout: () {
                                 close();
                                 context.read<AuthBloc>().add(
                                   const AuthLogoutRequested(),
                                 );
                               },
-                              onTheme: (theme) {
+                              onDeleteAccount: () {
                                 close();
-                                BusinessThemeScope.of(context).select(theme);
+                                confirmDeleteAccount(context);
                               },
                             ),
                     ),
@@ -265,8 +294,10 @@ class _SideMenu extends StatelessWidget {
     required this.onClose,
     required this.onChangePhoto,
     required this.onSettings,
+    required this.onLoans,
+    required this.onFreight,
     required this.onLogout,
-    required this.onTheme,
+    required this.onDeleteAccount,
   });
 
   final User user;
@@ -275,12 +306,13 @@ class _SideMenu extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onChangePhoto;
   final VoidCallback onSettings;
+  final VoidCallback onLoans;
+  final VoidCallback onFreight;
   final VoidCallback onLogout;
-  final ValueChanged<PouChrome> onTheme;
+  final VoidCallback onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
-    final chrome = BusinessLook.chromeOf(context);
     final image = avatarPath == null
         ? const AssetImage('assets/header_avatar.jpg')
         : FileImage(File(avatarPath!)) as ImageProvider;
@@ -372,17 +404,7 @@ class _SideMenu extends StatelessWidget {
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 20),
                 children: [
-                  const _SectionLabel('Alternar negócio', compact: true),
-                  for (final theme in pouSelectableThemes)
-                    _MenuRow(
-                      key: Key('theme_option_${theme.name}'),
-                      icon: _themeIcon(theme),
-                      label: pouThemeLabel(theme),
-                      active: theme == chrome,
-                      fill: pouThemeChip(theme).background,
-                      onTap: () => onTheme(theme),
-                    ),
-                  const _SectionLabel('Meu perfil'),
+                  const _SectionLabel('Meu perfil', compact: true),
                   _MenuRow(
                     key: const Key('profile_menu_change_photo'),
                     icon: picking
@@ -398,11 +420,29 @@ class _SideMenu extends StatelessWidget {
                     onTap: onSettings,
                   ),
                   _MenuRow(
+                    key: const Key('profile_menu_loans'),
+                    icon: Icons.handshake_outlined,
+                    label: 'Empréstimos',
+                    onTap: onLoans,
+                  ),
+                  _MenuRow(
+                    key: const Key('profile_menu_freight'),
+                    icon: Icons.local_shipping_outlined,
+                    label: 'Fretes',
+                    onTap: onFreight,
+                  ),
+                  _MenuRow(
                     key: const Key('profile_menu_logout'),
                     icon: Icons.logout_rounded,
                     label: 'Sair da conta',
-                    destructive: true,
                     onTap: onLogout,
+                  ),
+                  _MenuRow(
+                    key: const Key('profile_menu_delete'),
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Excluir conta',
+                    destructive: true,
+                    onTap: onDeleteAccount,
                   ),
                 ],
               ),
@@ -444,29 +484,25 @@ class _MenuRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.active = false,
-    this.fill,
     this.destructive = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool active;
-  final Color? fill;
   final bool destructive;
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? const Color(0xFFB42318) : pouInk;
+    final color = destructive ? const Color(0xFFB42318) : Colors.black;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
       child: Material(
-        color: active ? (fill ?? pouSurface) : Colors.transparent,
-        borderRadius: BorderRadius.circular(active ? 14 : 12),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(active ? 14 : 12),
+          borderRadius: BorderRadius.circular(12),
           child: SizedBox(
             height: 48,
             child: Padding(
@@ -488,8 +524,6 @@ class _MenuRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (active)
-                    const Icon(Icons.check_rounded, size: 18, color: pouInk),
                 ],
               ),
             ),
@@ -498,16 +532,4 @@ class _MenuRow extends StatelessWidget {
       ),
     );
   }
-}
-
-IconData _themeIcon(PouChrome theme) {
-  return switch (theme) {
-    PouChrome.botanical => Icons.eco_rounded,
-    PouChrome.cleaning => Icons.water_drop_outlined,
-    PouChrome.meals => Icons.soup_kitchen_outlined,
-    PouChrome.pizzas => Icons.local_pizza_outlined,
-    PouChrome.snacks => Icons.fastfood_outlined,
-    PouChrome.cakes => Icons.cake_outlined,
-    PouChrome.plain => Icons.storefront_outlined,
-  };
 }

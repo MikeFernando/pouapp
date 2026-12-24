@@ -1,8 +1,7 @@
 /// Runtime API wiring for the PouApp backend.
 ///
-/// Defaults to the Railway production host. Override locally with
-/// `--dart-define=API_BASE_URL=http://127.0.0.1:3333` (iOS) or
-/// `--dart-define=API_BASE_URL=http://10.0.2.2:3333` (Android emulator).
+/// Defaults to the Railway production host. A local override is only used
+/// when `--dart-define=API_BASE_URL=...` is passed explicitly.
 /// Force the old simulated auth with `--dart-define=USE_SIMULATED_AUTH=true`.
 class ApiConfig {
   const ApiConfig._();
@@ -24,6 +23,12 @@ class ApiConfig {
     if (_definedBaseUrl.isNotEmpty) return _definedBaseUrl;
     return productionBaseUrl;
   }
+
+  /// App Store subscription product. Must match App Store Connect.
+  static const String appleSubscriptionProductId = String.fromEnvironment(
+    'APPLE_SUBSCRIPTION_PRODUCT_ID',
+    defaultValue: 'pouapp.hortifruti.monthly',
+  );
 
   /// Stripe Payment Link (admin / tooling). Override with dart-define.
   static const String stripePaymentLinkUrl = String.fromEnvironment(

@@ -7,7 +7,9 @@ import '../bloc/license_bloc.dart';
 import '../bloc/license_event.dart';
 import '../bloc/license_state.dart';
 import '../pages/license_blocked_page.dart';
+import '../pages/license_check_failed_page.dart';
 import '../pages/license_no_subscription_page.dart';
+import '../pages/license_subscribe_page.dart';
 
 /// Runs after auth. Blocks the authenticated shell when the tenant is unpaid.
 class LicenseGate extends StatefulWidget {
@@ -50,21 +52,26 @@ class _LicenseGateState extends State<LicenseGate> {
           LicenseInitial() || LicenseChecking() => const SessionLoadingView(),
           LicenseActive() => widget.child,
           LicenseBlocked(:final status) =>
-              status.reason == LicenseBlockReason.wrongEmail
-              ? LicenseNoSubscriptionPage(paidEmail: status.paidEmail)
-              : LicenseBlockedPage(
-                  message: status.message,
-                  reason: status.reason,
-                  paidEmail: status.paidEmail,
-                ),
-          LicenseCheckFailed(:final message) => LicenseBlockedPage(
+            status.reason == LicenseBlockReason.wrongEmail
+                ? LicenseNoSubscriptionPage(paidEmail: status.paidEmail)
+                : _neverSubscribed(status)
+                ? const LicenseSubscribePage()
+                : LicenseBlockedPage(
+                    message: status.message,
+                    reason: status.reason,
+                    paidEmail: status.paidEmail,
+                  ),
+          LicenseCheckFailed(:final message) => LicenseCheckFailedPage(
             message: message,
-            showRetryAsPrimary: true,
-            reason: LicenseBlockReason.paymentRequired,
           ),
           _ => const SessionLoadingView(),
         };
       },
     );
   }
+}
+
+/// A brand-new unpaid account has never had a paid period.
+bool _neverSubscribed(LicenseStatus status) {
+  return status.paidUntil == null && status.status == 'unpaid';
 }

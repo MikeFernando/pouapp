@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../domain/entities/business_setup.dart';
 import '../../domain/usecases/business_setup_use_cases.dart';
 import 'business_setup_event.dart';
 import 'business_setup_state.dart';
@@ -48,11 +49,16 @@ class BusinessSetupBloc extends Bloc<BusinessSetupEvent, BusinessSetupState> {
         ),
       ),
       (setup) {
-        if (setup.isConfigured) {
+        if (setup.isConfigured && setup.kind == BusinessKind.hortifruti) {
           emit(BusinessSetupReady(setup));
-        } else {
-          emit(BusinessSetupPending(setup.userId));
+          return;
         }
+        add(
+          BusinessSetupSaveRequested(
+            userId: event.userId,
+            kind: BusinessKind.hortifruti,
+          ),
+        );
       },
     );
   }
@@ -64,26 +70,27 @@ class BusinessSetupBloc extends Bloc<BusinessSetupEvent, BusinessSetupState> {
     if (_saving) return;
     _saving = true;
     final saveEpoch = ++_saveEpoch;
-    emit(BusinessSetupSaving(userId: event.userId, kind: event.kind));
+    const kind = BusinessKind.hortifruti;
+    emit(BusinessSetupSaving(userId: event.userId, kind: kind));
     try {
       final result = await saveBusinessSetup(
-        SaveBusinessSetupParams(userId: event.userId, kind: event.kind),
+        SaveBusinessSetupParams(userId: event.userId, kind: kind),
       );
       if (saveEpoch != _saveEpoch) return;
       result.fold(
         (failure) => emit(
           BusinessSetupSaveFailed(
             userId: event.userId,
-            kind: event.kind,
+            kind: kind,
             message: _message(failure),
           ),
         ),
         (setup) {
-          if (!setup.isConfigured || setup.kind != event.kind) {
+          if (!setup.isConfigured || setup.kind != kind) {
             emit(
               BusinessSetupSaveFailed(
                 userId: event.userId,
-                kind: event.kind,
+                kind: kind,
                 message: 'Não foi possível salvar. Tente novamente.',
               ),
             );

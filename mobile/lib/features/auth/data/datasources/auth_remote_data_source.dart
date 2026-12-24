@@ -37,6 +37,9 @@ abstract class AuthRemoteDataSource {
   ///
   /// Simulated auth has no remote session and throws [UnsupportedError].
   Future<UserModel> updateName({required String name});
+
+  /// Deletes the authenticated account on the API.
+  Future<void> deleteAccount();
 }
 
 /// Development-only stand-in for a future REST data source.
@@ -159,6 +162,11 @@ class SimulatedAuthRemoteDataSource implements AuthRemoteDataSource {
   @override
   Future<UserModel> updateName({required String name}) {
     throw UnsupportedError('Simulated auth has no remote name update.');
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    throw UnsupportedError('Simulated auth has no remote account deletion.');
   }
 
   List<_DevelopmentAccount> _readStored() {

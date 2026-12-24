@@ -9,9 +9,6 @@ class UnauthenticatedShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WelcomePage(
-      onLogin: () => showLoginSheet(context),
-      onRegister: () => showLoginSheet(context, startOnRegister: true),
-    );
+    return WelcomePage(onOrderNow: () => showLoginSheet(context));
   }
 }

@@ -9,6 +9,9 @@ import '../../domain/entities/license_status.dart';
 import '../bloc/license_bloc.dart';
 import '../bloc/license_event.dart';
 import '../bloc/license_state.dart';
+import '../widgets/apple_subscribe_actions.dart';
+import '../widgets/legal_links.dart';
+import '../../../auth/presentation/widgets/delete_account_button.dart';
 
 /// Server suspended when there is no active paid license in the system.
 class LicenseBlockedPage extends StatelessWidget {
@@ -57,7 +60,7 @@ class LicenseBlockedPage extends StatelessWidget {
                       message != null &&
                       message!.trim().isNotEmpty
                   ? message!
-                  : 'Seu acesso está suspenso até a\nconfirmação do pagamento.';
+                  : 'O pagamento falhou e o serviço\nficou indisponível.';
 
               final content = _BlockedContent(
                 maxWidth: constraints.maxWidth,
@@ -73,23 +76,16 @@ class LicenseBlockedPage extends StatelessWidget {
                 },
               );
 
-              final needsScroll = constraints.maxHeight < 640;
-              if (needsScroll) {
-                return SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.viewPaddingOf(context).bottom > 0
-                        ? 0
-                        : 8,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    child: content,
-                  ),
-                );
-              }
-
-              return content;
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewPaddingOf(context).bottom > 0 ? 0 : 8,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: content,
+                ),
+              );
             },
           ),
         ),
@@ -164,7 +160,14 @@ class _BlockedContent extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 18),
             child: _PaymentInfoCard(),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: AppleSubscribeActions(),
+          ),
+          const LegalLinks(),
+          const DeleteAccountButton(),
+          const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _RetryButton(onPressed: onRetry),
@@ -276,18 +279,14 @@ class _PaymentInfoCard extends StatelessWidget {
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            Icons.receipt_long_outlined,
-            size: 31,
-            color: Color(0xFF4A4A4A),
-          ),
+          Icon(Icons.receipt_long_outlined, size: 31, color: Color(0xFF4A4A4A)),
           SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Já realizou o pagamento?',
+                  'O pagamento falhou',
                   style: TextStyle(
                     color: LicenseBlockedPage._cardTitle,
                     fontSize: 16,
@@ -297,7 +296,7 @@ class _PaymentInfoCard extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'Toque abaixo para verificar a liberação.',
+                  'Regularize a assinatura para voltar a usar.',
                   style: TextStyle(
                     color: LicenseBlockedPage._cardBody,
                     fontSize: 13.5,
