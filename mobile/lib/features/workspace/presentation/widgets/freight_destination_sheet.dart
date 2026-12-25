@@ -52,10 +52,14 @@ class _FreightDestinationSheetState extends State<FreightDestinationSheet> {
       final route = await _routes.resolve(text);
       if (!mounted) return;
       _focus.unfocus();
+      setState(() => _opening = false);
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              FreightNavigationPage(route: route, loadTiles: widget.mapTiles),
+          builder: (_) => FreightNavigationPage(
+            route: route,
+            loadTiles: widget.mapTiles,
+            routes: widget.routes,
+          ),
         ),
       );
     } on FreightRouteException catch (error) {

@@ -6,6 +6,31 @@ class FreightLatLng {
   final double longitude;
 }
 
+/// Home pin for Rua Ernesto dos Santos Lisboa, 45, Alto da Tenda.
+const freightHomeAddress =
+    'Rua Ernesto dos Santos Lisboa, 45, Alto da Tenda, Apiaí, SP, 18321-188';
+const freightHomePoint = FreightLatLng(-24.5145844, -48.8545245);
+
+bool isFreightHomeAddress(String query) {
+  final lower = query.trim().toLowerCase();
+  if (lower == 'casa') return true;
+  final compact = lower.replaceAll(RegExp(r'[^a-z0-9]'), '');
+  if (compact.contains('18321188')) return true;
+  return lower.contains('ernesto') && lower.contains('lisboa');
+}
+
+/// OpenStreetMap labels this Alto da Tenda stretch as Manoel Pacheco.
+String freightLocalStreetName(String name, FreightLatLng point) {
+  final lower = name.trim().toLowerCase();
+  if (!lower.contains('manoel pacheco')) return name;
+  final onHomeStreet =
+      point.latitude <= -24.5122 &&
+      point.latitude >= -24.5152 &&
+      point.longitude <= -48.8515 &&
+      point.longitude >= -48.8548;
+  return onHomeStreet ? 'Rua Ernesto dos Santos Lisboa' : name;
+}
+
 /// One driving instruction along the freight route.
 class FreightRouteStep {
   const FreightRouteStep({
@@ -33,6 +58,8 @@ class FreightRoute {
     required this.distanceMeters,
     required this.durationSeconds,
     required this.steps,
+    this.elevationGainMeters = 0,
+    this.elevationLossMeters = 0,
   });
 
   final String query;
@@ -44,6 +71,8 @@ class FreightRoute {
   final double distanceMeters;
   final double durationSeconds;
   final List<FreightRouteStep> steps;
+  final double elevationGainMeters;
+  final double elevationLossMeters;
 
   FreightRouteStep? get nextStep => steps.isEmpty ? null : steps.first;
 }
@@ -58,7 +87,12 @@ class FreightPlace {
 
 /// Looks up an address and builds the driving route.
 abstract class FreightRouteLookup {
-  Future<FreightRoute> resolve(String query);
+  Future<FreightRoute> resolve(
+    String query, {
+    FreightLatLng? origin,
+    FreightLatLng? destination,
+    String? destinationLabel,
+  });
 
   Future<List<FreightPlace>> search(String query);
 }

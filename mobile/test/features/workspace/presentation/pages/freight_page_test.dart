@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pouapp/features/workspace/domain/freight_route.dart';
 import 'package:pouapp/features/workspace/presentation/pages/freight_page.dart';
@@ -158,6 +159,39 @@ void main() {
     await tester.tap(find.byKey(const Key('freight_navigation_recenter')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('freight_navigation_eta')), findsOneWidget);
+
+    await tester.drag(find.byType(FlutterMap), const Offset(40, -90));
+    await tester.pumpAndSettle();
+    expect(find.text('Recentralizar'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('freight_navigation_follow')));
+    await tester.pumpAndSettle();
+    expect(find.text('Recentralizar'), findsNothing);
+  });
+
+  testWidgets('tapping Casa opens the in-app navigation map', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: FreightPage(routes: _FakeRoutes(), mapTiles: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Casa'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('freight_navigation')), findsOneWidget);
+    expect(find.byKey(const Key('freight_navigation_back')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('freight_navigation_back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('freight_navigation')), findsNothing);
+    expect(find.text('Para onde?'), findsOneWidget);
   });
 }
 
@@ -165,7 +199,12 @@ class _FakeRoutes implements FreightRouteLookup {
   const _FakeRoutes();
 
   @override
-  Future<FreightRoute> resolve(String query) async {
+  Future<FreightRoute> resolve(
+    String query, {
+    FreightLatLng? origin,
+    FreightLatLng? destination,
+    String? destinationLabel,
+  }) async {
     return const FreightRoute(
       query: '970 Rua José',
       destinationLabel: 'R. do Orfanato',
